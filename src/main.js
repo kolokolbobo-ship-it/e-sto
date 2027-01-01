@@ -189,14 +189,16 @@ if ($('.lamps')) {
 }
 
 /* Open now, by Kyiv time */
-const kyiv = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-const get = (k) => kyiv.find((p) => p.type === k).value;
-const isOpen = get('weekday') !== 'Sun' && +get('hour') >= 12 && +get('hour') < 20;
-const status = $('#status');
-status.textContent = isOpen ? status.dataset.open : status.dataset.closed;
+if ($('#status')) {
+  const kyiv = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const get = (k) => kyiv.find((p) => p.type === k).value;
+  const isOpen = get('weekday') !== 'Sun' && +get('hour') >= 12 && +get('hour') < 20;
+  const status = $('#status');
+  status.textContent = isOpen ? status.dataset.open : status.dataset.closed;
+}
 
 /* Booking: builds a WhatsApp message, nothing is stored or sent by the site */
-$('#order').addEventListener('submit', (e) => {
+$('#order')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const car = $('#f-car')?.value.trim();
   const msg = $('#f-msg');

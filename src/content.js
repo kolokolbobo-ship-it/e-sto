@@ -1,7 +1,6 @@
 // All copy in one place. Facts, prices and reviews come from e-sto.com.ua.
 export const PHONE = '+380935758812';
 export const PHONE_TEXT = '+38 (093) 575 88 12';
-const SITE = 'https://e-sto.com.ua';
 
 // [id, Ukrainian, Russian, price from, unit]
 export const PRICES = [
@@ -40,6 +39,7 @@ export const PRICES = [
 const flat = PRICES.flatMap((g) => g.items);
 export const item = (id) => flat.find((i) => i[0] === id);
 // "1200 грн", "80 000 грн". Every price in the page texts comes from the table above.
+export const KIT = { now: 1600, before: 2000 }; // repair kit for the VW T5 sliding door, UAH
 export const num = (n) => (n < 10000 ? String(n) : String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
 export const price = (id) => `${num(item(id)[3])}\u00a0грн`;
 
@@ -61,6 +61,8 @@ const uk = {
     all: 'Усі послуги', allP: 'Оберіть роботу: на її сторінці ціни, ознаки поломки й відповіді.', near: 'Ще може знадобитися', from: 'від', more: 'Детальніше',
     door: ['Що ламається в дверях', 'Трос, ролики або каретка. Покажіть, що робить ваше скло, і дізнаєтеся ймовірну причину.', 'Знайти поломку'],
     window: 'Про ремонт склопідйомників', paint: 'Про фарбування авто', chassis: 'Про ремонт ходової', crash: 'Більше про ремонт після ДТП', book: 'Записатися', photo: 'Надіслати фото', full: 'Порахувати весь ремонт', priceH: 'Скільки це коштує', topic: 'Послуга', ph: 'Коротко опишіть проблему або потрібну роботу',
+    all_read: 'Усі статті', other: 'Читайте також', old: 'Стара ціна', buy: 'Замовити у WhatsApp', fits: 'Підходить для', has: 'Особливості', helps: 'Допомагає усунути',
+    help: ['Потрібен майстер?', 'Оберіть симптом і дізнайтеся ймовірну причину або одразу записуйтеся.'],
     lost: ['Такої сторінки немає', 'Можливо, адреса змінилася. Оберіть послугу нижче або зателефонуйте.'],
   },
   parts: { motor: 'Мотор', cable: 'Трос', rollers: 'Ролик', carriage: 'Каретка', rails: 'Напрямна' },
@@ -114,8 +116,6 @@ const uk = {
   },
   read: {
     h: 'Розібратися самому', p: 'Короткі статті про те, чому ламається склопідйомник.',
-    list: [['ne-pratsiuie-sklopidiomnyk-prychyny-nespravnosti', 'Не працює склопідйомник: основні причини'], ['remont-motora-sklopidiomnyka', 'Коли потрібен ремонт моторчика'], ['sklo-opuskaietsia-ale-ne-pidnimaietsia', 'Чому скло опускається, але не піднімається'], ['remont-chy-zamina-sklopidiomnyka', 'Ремонт чи заміна: що вигідніше'], ['skripit-abo-zayidaye-sklopidiomnyk', 'Скрипить або заїдає: що робити'], ['ne-pratsiuye-sklopidiomnyk-pislia-doshchu', 'Перестав працювати після дощу'], ['sklopidiomnyk-ne-pratsiuye-vzymku', 'Не працює взимку'], ['typovi-nespravnosti-sklopidiomnykiv-volkswagen', 'Типові несправності Volkswagen'], ['chomu-remont-sklopidiomnyka-doviryty-profesionalam', 'Чому ремонт краще довірити майстрам'], ['skilky-koshtuye-remont-sklopidiomnyka-2026', 'Скільки коштує ремонт у 2026 році']].map(([s, t]) => [`${SITE}/${s}/`, t]),
-    kit: ['Ремкомплект зсувних дверей VW T5', 'Ліві двері Multivan, Transporter, Caravelle', '1600 грн', '2000 грн', 'Відкрити в магазині', `${SITE}/product/remkomplekt-zsuvnoi-dveri-vw-t5/`, 'Стара ціна'],
   },
   faq: { h: 'Часті запитання' },
   contact: {
@@ -144,6 +144,8 @@ const ru = {
     all: 'Все услуги', allP: 'Выберите работу: на её странице цены, признаки поломки и ответы.', near: 'Ещё может пригодиться', from: 'от', more: 'Подробнее',
     door: ['Что ломается в двери', 'Трос, ролики или каретка. Покажите, что делает ваше стекло, и узнаете вероятную причину.', 'Найти поломку'],
     window: 'О ремонте стеклоподъёмников', paint: 'О покраске авто', chassis: 'О ремонте ходовой', crash: 'Больше о ремонте после ДТП', book: 'Записаться', photo: 'Отправить фото', full: 'Посчитать весь ремонт', priceH: 'Сколько это стоит', topic: 'Услуга', ph: 'Коротко опишите проблему или нужную работу',
+    all_read: 'Все статьи', other: 'Читайте также', old: 'Старая цена', buy: 'Заказать в WhatsApp', fits: 'Подходит для', has: 'Особенности', helps: 'Помогает устранить',
+    help: ['Нужен мастер?', 'Выберите симптом и узнайте вероятную причину или сразу записывайтесь.'],
     lost: ['Такой страницы нет', 'Возможно, адрес изменился. Выберите услугу ниже или позвоните.'],
   },
   parts: { motor: 'Мотор', cable: 'Трос', rollers: 'Ролик', carriage: 'Каретка', rails: 'Направляющая' },
@@ -197,8 +199,6 @@ const ru = {
   },
   read: {
     h: 'Разобраться самому', p: 'Короткие статьи о том, почему ломается стеклоподъёмник.',
-    list: [['ne-rabotaet-steklopodemnik', 'Не работает стеклоподъёмник: основные причины'], ['kogda-nuzhen-remont-motorchika-steklopodemnika', 'Когда нужен ремонт моторчика'], ['steklo-opuskaetsya-no-ne-podnimaetsya', 'Почему стекло опускается, но не поднимается'], ['remont-ili-zamena-steklopodemnika', 'Ремонт или замена: что выгоднее'], ['skripit-ili-zaedaet-steklopodemnik', 'Скрипит или заедает: что делать'], ['ne-rabotaet-steklopodemnik-posle-dozhdya', 'Перестал работать после дождя'], ['steklopodemnik-ne-rabotaet-zimoy', 'Не работает зимой'], ['tipichnye-neispravnosti-steklopodemnikov-volkswagen', 'Типичные неисправности Volkswagen'], ['pochemu-remont-steklopodemnika-doverit-professionalam', 'Почему ремонт лучше доверить мастерам'], ['skolko-stoit-remont-steklopodemnika-2026', 'Сколько стоит ремонт в 2026 году']].map(([s, t]) => [`${SITE}/ru/${s}/`, t]),
-    kit: ['Ремкомплект сдвижной двери VW T5', 'Левая дверь Multivan, Transporter, Caravelle', '1600 грн', '2000 грн', 'Открыть в магазине', `${SITE}/ru/magazyn/`, 'Старая цена'],
   },
   faq: { h: 'Частые вопросы' },
   contact: {

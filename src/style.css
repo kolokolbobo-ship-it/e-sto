@@ -262,6 +262,31 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-conten
 .read { padding-block: clamp(4rem, 8vw, 7rem); }
 .read h2 { font-size: clamp(2rem, 3.4vw, 3.2rem); margin-bottom: 1.5rem; }
 .read ul { columns: 2; column-gap: 4rem; } .read li a { display: block; padding-block: .5rem; text-decoration-color: #0e101240; } .read li a:hover { text-decoration-color: currentColor; }
+.read li a { break-inside: avoid; } .all-read { margin-top: 1.5rem; font-weight: 600; }
+/* Articles */
+.post > header { background: var(--world); color: var(--on); padding-block: 9rem clamp(2.5rem, 5vw, 4.5rem); transition: background .5s, color .5s; }
+.post h1 { max-width: 20em; font-size: clamp(2rem, 4.4vw, 4.2rem); line-height: 1.04; text-wrap: balance; } .post header .lead { margin-top: 1rem; }
+.post-body { display: grid; grid-template-columns: minmax(0, 44rem) minmax(0, 20rem); justify-content: space-between; gap: 4rem; }
+.prose { max-width: 44rem; padding-block: clamp(2.5rem, 5vw, 4.5rem); font-size: 1.1875rem; line-height: 1.6; }
+.prose > * + * { margin-top: 1.1rem; }
+.prose h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.15; letter-spacing: -.035em; margin-top: 2.8rem; }
+.prose h3 { font-size: 1.35rem; margin-top: 2rem; } .prose h2 + *, .prose h3 + * { margin-top: .8rem; }
+.prose ul, .prose ol { padding-left: 1.3rem; list-style: disc; } .prose ol { list-style: decimal; } .prose li + li { margin-top: .4rem; }
+.prose strong { font-weight: 600; } .scroll { overflow-x: auto; }
+.prose table { border-collapse: collapse; width: 100%; font-size: 1.0625rem; line-height: 1.4; }
+.prose th, .prose td { text-align: left; vertical-align: top; padding: .7rem 1.2rem .7rem 0; border-bottom: 1px solid var(--line); } .prose th { font-weight: 600; }
+.post aside { position: sticky; top: 6.5rem; align-self: start; margin-block: clamp(2.5rem, 5vw, 4.5rem); display: grid; gap: .9rem; justify-items: start; }
+.post aside img { mix-blend-mode: multiply; width: 15rem; } .post aside h2 { font-size: 1.7rem; }
+.posts { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6rem clamp(2rem, 6vw, 6rem); padding-block: clamp(3rem, 6vw, 6rem); }
+.posts a { text-decoration: none; display: block; } .posts h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.18; letter-spacing: -.03em; } .posts p { margin-top: .6rem; color: var(--mute); } .posts a:hover h2 { text-decoration: underline; text-decoration-thickness: 2px; }
+/* Repair kit */
+.product { padding-block: 7.5rem clamp(4rem, 8vw, 8rem); }
+.product .wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.shots { display: grid; gap: .6rem; } .shots img { width: 100%; border-radius: var(--r); }
+.about { display: grid; gap: 1.2rem; position: sticky; top: 6.5rem; } .about h1 { font-size: clamp(2rem, 3.4vw, 3.3rem); line-height: 1.04; }
+.about h2 { font-size: 1.3rem; letter-spacing: -.02em; margin-top: .6rem; } .about ul { margin-top: -.7rem; }
+.cost-now { font-size: 2.4rem; font-weight: 620; letter-spacing: -.04em; line-height: 1; } .cost-now s { font-size: 1.3rem; font-weight: 400; color: var(--mute); letter-spacing: 0; }
+.product .btn { background: var(--ink); color: #fff; } .product .btn-line { background: none; color: inherit; }
 .lost { background: var(--world); color: var(--on); padding-block: 10rem 5rem; } .lost .lead { margin: 1rem 0 2rem; } .lost .more .links a { display: flex; text-decoration: none; }
 .more .solo > div { display: contents; }
 .links span { color: inherit; }
@@ -340,3 +365,8 @@ footer nav { columns: 3; column-gap: 3rem; width: 100%; padding-bottom: 1.5rem; 
   .read ul { columns: 1; } footer nav { columns: 2; column-gap: 1.5rem; }
   .all-prices { text-align: left; margin-top: -2rem; }
 }
+@media (max-width: 899px) {
+  .post > header { padding-top: 7rem; } .post-body, .product .wrap, .posts { grid-template-columns: minmax(0, 1fr); }
+  .post-body { gap: 0; } .post aside { position: static; margin-top: 0; } .prose { font-size: 1.0625rem; } .about { position: static; } .product { padding-top: 5.4rem; }
+}
+@media (max-width: 899px) { .shots { display: contents; } .shots img:last-child { order: 3; } .product .wrap { gap: 1.4rem; } }

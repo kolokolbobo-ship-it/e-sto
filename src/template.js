@@ -1,5 +1,6 @@
-import { T, PRICES, BRANDS, PHONE, PHONE_TEXT, num, price, item } from './content.js';
-import { PAGES, NAV, SERVICES, ORIGIN } from './pages.js';
+import { readFileSync } from 'node:fs';
+import { T, PRICES, BRANDS, PHONE, PHONE_TEXT, KIT, num, price, item } from './content.js';
+import { PAGES, NAV, SERVICES, ARTICLES, ORIGIN, langs } from './pages.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const wa = (t) => `https://wa.me/${PHONE.slice(1)}?text=${encodeURIComponent(t)}`;
@@ -14,16 +15,17 @@ export function render(page, lang, root) {
   const here = path(page, lang);
   const base = root || '../'.repeat(here.split('/').length - 1) || './';
   const img = (n) => `${base}img/${n}.webp`;
-  const to = (id) => `${base}${path(byId(id), lang)}`;
+  const at = (p, l) => encodeURI(path(p, langs(p).includes(l) ? l : 'uk'));
+  const to = (id) => `${base}${at(byId(id), lang)}`;
   const P = (id) => byId(id)[lang];
   const i = lang === 'uk' ? 1 : 2;
   const rows = (ids) => `<dl class="rows">${ids.map((id) => `<div><dt>${item(id)[i]}</dt><dd>${t.ui.from} ${price(id)}</dd></div>`).join('')}</dl>`;
-  const hello = c.wa && c.wa !== P('prices').wa ? `${t.contact.wa}\n${t.ui.topic}: ${c.wa}` : t.contact.wa;
-  const form = { ...t.contact, ...(['window', 'mail'].includes(page.id) ? {} : { msgPh: t.ui.ph }), ...c.form };
+  const hello = c.order ? `${c.order}: ${c.wa}.` : c.wa && c.wa !== P('prices').wa ? `${t.contact.wa}\n${t.ui.topic}: ${c.wa}` : t.contact.wa;
+  const form = { ...t.contact, ...(['window', 'mail', 'article', 'articles'].some((x) => x === page.id || x === page.kind) ? {} : { msgPh: t.ui.ph }), ...c.form };
   const has3d = !!page.shots;
 
   /* Head: every page names itself, its other language and its place in the site */
-  const url = ORIGIN + here;
+  const url = ORIGIN + encodeURI(here);
   const shop = {
     '@type': 'AutoRepair', '@id': `${ORIGIN}#shop`, name: 'E-STO', url: ORIGIN, telephone: PHONE, image: `${ORIGIN}img/gate.webp`,
     address: { '@type': 'PostalAddress', streetAddress: 'вул. Вінстона Черчилля, 42В', addressLocality: 'Київ', addressCountry: 'UA' },
@@ -32,13 +34,13 @@ export function render(page, lang, root) {
   };
   const graph = [shop];
   if (page.from) graph.push({ '@type': 'Service', name: c.h1, description: c.desc, url, provider: { '@id': shop['@id'] }, areaServed: page.id === 'mail' ? 'UA' : lang === 'uk' ? 'Київ' : 'Киев', offers: { '@type': 'Offer', priceSpecification: { '@type': 'PriceSpecification', minPrice: item(page.from)[3], priceCurrency: 'UAH' } } });
+  if (page.date) graph.push({ '@type': 'Article', headline: c.h1, description: c.desc, url, inLanguage: lang, datePublished: page.date, image: `${ORIGIN}img/regulator.webp`, author: { '@id': shop['@id'] }, publisher: { '@id': shop['@id'] } });
+  if (page.id === 'kit') graph.push({ '@type': 'Product', name: c.h1, description: c.desc, image: [`${ORIGIN}img/kit-1.webp`, `${ORIGIN}img/kit-2.webp`], sku: 'T5-DOOR-001', offers: { '@type': 'Offer', url, price: KIT.now, priceCurrency: 'UAH', availability: 'https://schema.org/InStock', seller: { '@id': shop['@id'] } } });
   if (page.id !== 'home') graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'E-STO', item: ORIGIN + path(byId('home'), lang) }, { '@type': 'ListItem', position: 2, name: c.name, item: url }] });
   const head = `<title>${esc(c.title)}</title>
 <meta name="description" content="${esc(c.desc)}">
 ${root ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="uk" href="${ORIGIN}${path(page, 'uk')}">
-<link rel="alternate" hreflang="ru" href="${ORIGIN}${path(page, 'ru')}">
-<link rel="alternate" hreflang="x-default" href="${ORIGIN}${path(page, 'uk')}">`}
+${langs(page).length < 2 ? '' : [['uk', 'uk'], ['ru', 'ru'], ['x-default', 'uk']].map(([k, l]) => `<link rel="alternate" hreflang="${k}" href="${ORIGIN}${at(page, l)}">`).join('\n')}`}
 <meta property="og:title" content="${esc(c.title)}"><meta property="og:description" content="${esc(c.desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:image" content="${ORIGIN}img/share.jpg"><meta property="og:locale" content="${lang === 'uk' ? 'uk_UA' : 'ru_UA'}">
 <link rel="icon" href="${base}favicon.png">${has3d ? `
 <link rel="preload" href="${base}car.glb" as="fetch" crossorigin>` : ''}
@@ -110,10 +112,12 @@ ${root ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href=
   <div><h2>${t.faq.h}</h2>${page.near ? questions() : ''}</div>
   <div>${page.near ? `<h2>${t.ui.near}</h2>${links(page.near)}` : questions()}</div>
 </div></section>`;
+  const cost = `${num(KIT.now)} грн <s aria-label="${t.ui.old}: ${num(KIT.before)} грн">${num(KIT.before)} грн</s>`;
+  const titles = (ids) => `<ul>${ids.map((id) => `<li><a href="${to(id)}">${P(id).name}</a></li>`).join('')}</ul>`;
   const read = () => `
 <section class="read"><div class="wrap">
-  <h2>${t.read.h}</h2><ul>${t.read.list.map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}</ul>
-  <a class="kit" href="${t.read.kit[5]}"><img src="${img('kit')}" alt="" loading="lazy" width="300" height="300"><span><b>${t.read.kit[0]}</b><small>${t.read.kit[1]}</small><strong>${t.read.kit[2]} <s aria-label="${t.read.kit[6]}">${t.read.kit[3]}</s></strong></span></a>
+  <h2>${t.read.h}</h2>${titles(ARTICLES)}
+  <a class="kit" href="${to('kit')}"><img src="${img('kit-1')}" alt="" loading="lazy" width="300" height="300"><span><b>${P('kit').name}</b><small>Multivan, Transporter, Caravelle</small><strong>${cost}</strong></span></a>
 </div></section>`;
   const contact = (tag) => `
 <section class="contact${tag === 'h1' ? ' first' : ''}" id="contact"><div class="wrap">
@@ -194,6 +198,35 @@ ${root ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href=
   <figure class="clock"><img src="${img('clock')}" alt="" loading="lazy" width="576" height="620"><figcaption>${t.lamps.clock[0]}</figcaption></figure>
 </section>` + trust(c.reviews, false) + faq(),
     contact: () => contact('h1') + services(),
+    article: () => {
+      const text = readFileSync(new URL(`./articles/${page.id}.${lang}.html`, import.meta.url), 'utf8')
+        .replace(/href="@([\w-]+)"/g, (_, id) => `href="${to(id)}"`).replace(/\{\{([\w-]+)\}\}/g, (_, id) => price(id))
+        .replaceAll('<table>', '<div class="scroll"><table>').replaceAll('</table>', '</table></div>');
+      const n = ARTICLES.indexOf(page.id);
+      const next = [1, 2, 3, 4].map((k) => ARTICLES[(n + k) % ARTICLES.length]);
+      return `
+<article class="post"><header><div class="wrap"><h1>${c.h1}</h1></div></header>
+  <div class="wrap post-body"><div class="prose">${text}</div>
+  <aside><img src="${img('regulator')}" alt="" loading="lazy" width="893" height="892"><h2>${t.ui.help[0]}</h2><p>${t.ui.help[1]}</p><a class="btn" href="${to('window')}#diagnose">${t.ui.door[2]}</a><a href="#contact">${t.ui.book}</a></aside></div>
+</article>
+<section class="read"><div class="wrap"><h2>${t.ui.other}</h2>${titles(next)}<p class="all-read"><a href="${to('articles')}">${t.ui.all_read}</a></p></div></section>`;
+    },
+    articles: () => `
+<section class="post"><header><div class="wrap"><h1>${c.h1}</h1><p class="lead">${c.p}</p></div></header>
+  <div class="wrap"><ul class="posts">${ARTICLES.map((id) => `<li><a href="${to(id)}"><h2>${P(id).name}</h2><p>${P(id).desc}</p></a></li>`).join('')}</ul></div>
+</section>`,
+    kit: () => `
+<section class="product"><div class="wrap">
+  <div class="shots"><img src="${img('kit-1')}" alt="${c.h1}" width="1080" height="1056"><img src="${img('kit-2')}" alt="" width="970" height="803" loading="lazy"></div>
+  <div class="about"><h1>${c.h1}</h1><p class="lead">${c.p}</p><p class="cost-now">${cost}</p>
+    <div class="acts"><a class="btn" href="${wa(hello)}" ${ext}>${t.ui.buy}</a><a class="btn btn-line" href="tel:${PHONE}">${t.call}</a></div>
+    <p>${c.send}</p>
+    ${[['fits', c.fits], ['helps', c.helps], ['has', c.has]].map(([k, list]) => `<h2>${t.ui[k]}</h2><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('')}
+  </div>
+</div></section>`,
+    privacy: () => `
+<article class="post"><header><div class="wrap"><h1>${c.h1}</h1></div></header>
+  <div class="wrap"><div class="prose">${readFileSync(new URL('./articles/privacy.uk.html', import.meta.url), 'utf8')}</div></div></article>`,
     lost: () => `
 <section class="lost"><div class="wrap"><h1>${t.ui.lost[0]}</h1><p class="lead">${t.ui.lost[1]}</p>${links(SERVICES)}</div></section>`,
   };
@@ -204,18 +237,18 @@ ${root ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href=
   <a class="logo" href="${to('home')}" aria-label="E-STO"></a>
   <nav id="nav" aria-label="${t.menu}">${NAV.map((id) => `<a href="${to(id)}"${id === page.id ? ' aria-current="page"' : ''}>${P(id).nav || P(id).name}</a>`).join('')}</nav>
   <div class="top-end">
-    <a class="lang" href="${base}${path(page, t.other.lang)}" hreflang="${t.other.lang}" lang="${t.other.lang}" title="${t.other.title}">${t.other.label}</a>
+    <a class="lang" href="${base}${encodeURI(path(langs(page).includes(t.other.lang) ? page : byId('home'), t.other.lang))}" hreflang="${t.other.lang}" lang="${t.other.lang}" title="${t.other.title}">${t.other.label}</a>
     <a class="tel" href="tel:${PHONE}">${PHONE_TEXT}</a>
     <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="${t.menu}"><i></i><i></i></button>
   </div>
 </header>
 
 
-<main id="main" class="page-${page.kind}">${bodies[page.kind]()}${page.kind === 'contact' ? '' : contact('h2')}</main>
+<main id="main" class="page-${page.kind}">${bodies[page.kind]()}${['contact', 'privacy'].includes(page.kind) ? '' : contact('h2')}</main>
 
 <footer><div class="wrap">
-  <nav aria-label="${t.ui.all}">${[...SERVICES, 'prices', 'contact'].map((id) => `<a href="${to(id)}">${P(id).name}</a>`).join('')}</nav>
-  <div class="fine"><p>${t.foot}</p><p>${t.credit} <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a>, DGG, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, ${lang === 'uk' ? 'адаптовано' : 'адаптировано'}</p><p><a href="https://e-sto.com.ua/privacy-policy">${t.privacy}</a></p></div>
+  <nav aria-label="${t.ui.all}">${[...SERVICES, 'kit', 'articles', 'prices', 'contact'].map((id) => `<a href="${to(id)}">${P(id).name}</a>`).join('')}</nav>
+  <div class="fine"><p>${t.foot}</p><p>${t.credit} <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a>, DGG, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, ${lang === 'uk' ? 'адаптовано' : 'адаптировано'}</p><p><a href="${to('privacy')}">${t.privacy}</a></p></div>
 </div></footer>
 <div class="dock"><a class="btn" href="tel:${PHONE}">${t.call}</a><a class="btn btn-line" href="${wa(hello)}" ${ext}>WhatsApp</a></div>
 <script type="application/json" id="i18n">${JSON.stringify({ diag: t.diag, contact: { ...form, wa: hello }, shots, prices: { count: t.prices.count } }).replace(/</g, '\\u003c')}</script>`;
