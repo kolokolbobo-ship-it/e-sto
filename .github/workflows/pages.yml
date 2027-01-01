@@ -21,13 +21,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+      # The site is taken down: an empty version is published. Revert this commit to bring it back.
+      - run: mkdir dist && echo offline > dist/offline.txt
       - uses: actions/configure-pages@v5
         with:
           enablement: true
