@@ -14,14 +14,13 @@
     "url": "https://github.com/kolokolbobo-ship-it/e-sto/issues"
   },
   "homepage": "https://github.com/kolokolbobo-ship-it/e-sto#readme",
-  "dependencies": {
-    "three": "^0.188.0"
-  },
   "devDependencies": {
-    "@fontsource-variable/sofia-sans": "^6.0.1",
-    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.1",
+    "@fontsource-variable/geologica": "^6.0.3",
     "vite": "^8.4.6"
   },
   "private": "true",
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "three": "^0.188.0"
+  }
 }

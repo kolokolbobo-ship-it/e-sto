@@ -9,14 +9,15 @@ npm run build    # готовий сайт у dist/
 ```
 
 - `src/content.js`: усі тексти, ціни, телефон, посилання
-- `src/scene.js`: 3D-двері (Three.js, модель побудована кодом)
+- `src/car.js`: 3D-авто, камера за прокруткою, фарбування, двері, колесо (Three.js)
+- `src/regulator.js`: склопідйомник у дверях, побудований кодом
 - `src/template.js`, `src/style.css`, `src/main.js`: розмітка, стилі, поведінка
 - `public/img`: фото
 
 Форма нічого не зберігає: вона відкриває WhatsApp із готовим повідомленням.
 
-## Фото
+## Авторство
 
-Роботи сервісу, лампи й механізми взято з e-sto.com.ua. З Unsplash (Unsplash License):
-`engine` (photo-1486262715619), `wheel` (photo-1613214149922), `lift` (photo-1625047509168), `hands` (photo-1619642751034).
-Шрифт Sofia Sans: SIL Open Font License, див. `src/fonts`.
+- Фото робіт, ламп і механізмів: e-sto.com.ua.
+- 3D-авто `public/car.glb`: [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0, на основі CC0-моделі Unity Fan. Змінено: прибрано логотипи й частину текстур, спрощено геометрію, інші матеріали. Посилання в підвалі сайту потрібне за ліцензією.
+- Шрифт Geologica: SIL Open Font License.

@@ -1,4 +1,4 @@
-import './fonts.css';
+import '@fontsource-variable/geologica/wght.css';
 import './style.css';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -8,7 +8,6 @@ const PHONE = '380935758812';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const spaced = (n) => (n < 10000 ? String(n) : String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
 const waLink = (t) => `https://wa.me/${PHONE}?text=${encodeURIComponent(t)}`;
-document.documentElement.classList.add('js');
 
 /* Menu */
 const burger = $('.burger');
@@ -17,64 +16,81 @@ burger.addEventListener('click', () => toggleMenu(burger.getAttribute('aria-expa
 $('#nav').addEventListener('click', (e) => e.target.closest('a') && toggleMenu(false));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { toggleMenu(false); burger.focus(); } });
 
-/* The door */
-const stage = $('#door');
-const canvas = $('#door3d');
-const chapters = $$('[data-chap]');
-const tags = Object.fromEntries($$('[data-tag]').map((t) => [t.dataset.tag, t]));
-const glassOut = $('#glass');
-let door = null;
+/* Paint: the page takes the colour of the car. [car, page, text] */
+const WORLDS = {
+  yellow: ['#f5b400', '#f6b800', '#14110a'], blue: ['#0048d6', '#2b57e8', '#ffffff'], red: ['#b90f12', '#d3201f', '#ffffff'],
+  grey: ['#6a7076', '#a4abb0', '#0e1012'], white: ['#f4f4f2', '#dfe1e0', '#0e1012'], black: ['#0b0c0e', '#26282c', '#ffffff'],
+};
+const root = document.documentElement;
+const saved = (() => { try { return localStorage.getItem('paint'); } catch { return null; } })();
+let colour = WORLDS[saved] ? saved : 'yellow';
+let car = null;
+const paints = $$('[data-paint]');
+function repaint(name) {
+  colour = name;
+  const [body, page, ink] = WORLDS[name];
+  root.style.setProperty('--world', page);
+  root.style.setProperty('--on', ink);
+  $('meta[name=theme-color]').content = page;
+  paints.forEach((b) => b.setAttribute('aria-pressed', b.dataset.paint === name));
+  car?.setPaint(body);
+}
+paints.forEach((b) => {
+  b.style.setProperty('--c', WORLDS[b.dataset.paint][0]);
+  b.addEventListener('click', () => { repaint(b.dataset.paint); try { localStorage.setItem('paint', b.dataset.paint); } catch { /* private mode */ } });
+});
+repaint(colour);
+
+/* The ride round the car */
+const ride = $('#ride');
+const canvas = $('#car');
+const stops = $$('[data-stop]');
+const level = $('#level');
+const marks = Object.fromEntries($$('[data-mark]').map((m) => [m.dataset.mark, m]));
+const spots = Object.fromEntries($$('[data-spot]').map((m) => [m.dataset.spot, m]));
 let progress = 0;
 let shown = '';
-let chosenFault = '';
+let fault = '';
 
 function track() {
   const mid = innerHeight / 2;
-  const centres = chapters.map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
+  const at = stops.map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
   let p = 0;
-  for (let i = 0; i < centres.length - 1; i++) {
-    if (mid >= centres[i + 1]) p = i + 1;
-    else if (mid > centres[i]) { p = i + (mid - centres[i]) / (centres[i + 1] - centres[i]); break; }
+  for (let i = 0; i < at.length - 1; i++) {
+    if (mid >= at[i + 1]) p = i + 1;
+    else if (mid > at[i]) { p = i + (mid - at[i]) / (at[i + 1] - at[i]); break; }
     else break;
   }
   progress = p;
-  door?.setProgress(p);
-  stage.classList.toggle('show-tags', p > 0.8 && p < 1.35);
-  document.body.classList.toggle('in-stage', stage.getBoundingClientRect().bottom > innerHeight * 0.6 && p > 0.3);
+  car?.setProgress(p);
+  ride.classList.toggle('at-hero', p < 0.12);
+  ride.classList.toggle('at-door', p > 1.85 && p < 2.15);
+  document.body.classList.toggle('in-ride', p > 0.3 && ride.getBoundingClientRect().bottom > innerHeight * 0.6);
 }
 addEventListener('scroll', track, { passive: true });
 addEventListener('resize', track);
 track();
 
-const onWindow = (open) => {
-  const pct = Math.round(open * 100);
-  const s = pct < 1 ? glassOut.dataset.closed : pct > 99 ? glassOut.dataset.open : `${glassOut.dataset.part} ${pct}%`;
-  if (s !== shown) glassOut.textContent = shown = s;
+const onGlass = (open) => {
+  const n = Math.round(open * 100);
+  const s = n < 1 ? level.dataset.closed : n > 99 ? level.dataset.open : `${level.dataset.partly} ${n}%`;
+  if (s !== shown) level.textContent = shown = s;
 };
-const onPart = (k, x, y) => { tags[k].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+const put = (el, [x, y]) => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+const onSpots = (o) => { for (const k in o) { const el = marks[k] || spots[k]; if (el) put(el, o[k]); } };
 
-import('./scene.js').then(({ createDoor, PAINTS }) => {
-  door = createDoor(canvas, { onWindow, onPart });
-  if (import.meta.env.DEV) window.__door = door;
-  door.setProgress(progress);
-  new IntersectionObserver(([e]) => (e.isIntersecting ? door.start() : door.stop())).observe($('.stage-view'));
-  if (progress < 0.3) door.intro();
-  canvas.classList.add('ready');
-  $$('[data-paint]').forEach((b) => b.addEventListener('click', () => {
-    $$('[data-paint]').forEach((o) => o.setAttribute('aria-pressed', o === b));
-    door.setPaint(PAINTS[b.dataset.paint]);
-  }));
-}).catch((err) => {
-  console.warn('3D is unavailable, showing a photo instead', err);
-  $('.stage-fallback').hidden = false;
-  canvas.hidden = true;
-  stage.classList.add('no-3d');
-});
+import('./car.js').then(({ createCar }) => createCar(canvas, { url: ride.dataset.car, paint: WORLDS[colour][0], onGlass, onSpots })).then((c) => {
+  car = c;
+  car.setPaint(WORLDS[colour][0]);
+  car.setProgress(progress);
+  new IntersectionObserver(([e]) => (e.isIntersecting ? car.start() : car.stop())).observe($('.view'));
+  ride.classList.add('ready');
+}).catch((err) => { console.warn('3D is unavailable, a still is shown instead', err); ride.classList.add('no-3d'); });
 
-$$('[data-rocker] button').forEach((b) => {
+$$('.rocker button').forEach((b) => {
   const dir = +b.dataset.dir;
-  const on = (e) => { b.classList.add('down'); if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); door?.press(dir); };
-  const off = () => { b.classList.remove('down'); door?.press(0); };
+  const on = (e) => { b.classList.add('down'); if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); car?.press(dir); };
+  const off = () => { b.classList.remove('down'); car?.press(0); };
   b.addEventListener('pointerdown', on);
   ['pointerup', 'pointercancel', 'blur'].forEach((n) => b.addEventListener(n, off));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -82,41 +98,33 @@ $$('[data-rocker] button').forEach((b) => {
   b.addEventListener('keyup', off);
 });
 
-const partButtons = $$('[data-part]').filter((b) => b.tagName === 'BUTTON');
-partButtons.forEach((b) => b.addEventListener('click', () => {
-  const on = b.getAttribute('aria-pressed') !== 'true';
-  partButtons.forEach((o) => o.setAttribute('aria-pressed', on && o === b));
-  Object.entries(tags).forEach(([k, t]) => t.classList.toggle('on', on && k === b.dataset.part));
-  door?.highlight(on ? b.dataset.part : null);
-}));
-
+const BROKEN = { dead: 'motor', hum: 'cable', jerk: 'rollers', tilt: 'carriage', drop: 'carriage' };
 const verdict = $('#verdict');
-const faultButtons = $$('[data-fault]');
-faultButtons.forEach((b) => b.addEventListener('click', () => {
-  const [name, cause, detail, work, price] = text.diag.list[b.dataset.fault];
-  chosenFault = name;
-  faultButtons.forEach((o) => o.setAttribute('aria-pressed', o === b));
+const faults = $$('[data-fault]');
+faults.forEach((b) => b.addEventListener('click', () => {
+  const key = b.dataset.fault;
+  const [name, cause, detail, work, price] = text.diag.list[key];
+  fault = name;
+  faults.forEach((o) => o.setAttribute('aria-pressed', o === b));
   verdict.hidden = false;
-  verdict.classList.remove('fixed');
-  verdict.closest('.panel').classList.add('has-verdict');
+  verdict.closest('.card').classList.add('told');
   $('h3', verdict).textContent = cause;
-  $('p', verdict).textContent = detail;
-  $('.verdict-price span', verdict).textContent = work;
-  $('.verdict-price b', verdict).textContent = `${text.diag.from} ${spaced(price)} ${text.diag.cur}`;
+  $('.why', verdict).textContent = detail;
+  $('.cost', verdict).textContent = `${work} ${text.diag.from} ${spaced(price)} ${text.diag.cur}`;
   $('#fix').hidden = false;
-  partButtons.forEach((o) => o.setAttribute('aria-pressed', false));
-  Object.values(tags).forEach((t) => t.classList.remove('on'));
+  for (const k in marks) marks[k].classList.toggle('on', k === BROKEN[key]);
   b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
-  door?.setFault(b.dataset.fault);
+  car?.setFault(key);
 }));
 $('#fix').addEventListener('click', () => {
-  door?.repair();
-  verdict.classList.add('fixed');
+  car?.repair();
+  for (const k in marks) marks[k].classList.remove('on');
   $('h3', verdict).textContent = text.diag.fixed;
+  $('.why', verdict).textContent = '';
   $('#fix').hidden = true;
   $('#fault-order').focus({ preventScroll: true });
 });
-$('#fault-order').addEventListener('click', () => { $('#f-msg').value = chosenFault; });
+$('#fault-order').addEventListener('click', () => { $('#f-msg').value = fault; });
 
 /* Price list */
 const calc = $('#calc');
@@ -137,26 +145,22 @@ $('#sum-clear').addEventListener('click', () => { calc.reset(); total(); calc.qu
 total();
 
 /* Before and after */
-$$('.ba').forEach((ba) => {
-  const r = $('input', ba);
-  const set = () => ba.style.setProperty('--x', `${r.value}%`);
-  r.addEventListener('input', set);
-  set();
-});
-
-/* The parcel moves along the route as the section scrolls by */
-const route = $('.route');
-const steps = $$('li', route);
-const moveParcel = () => {
-  const r = route.getBoundingClientRect();
-  if (r.bottom < -100 || r.top > innerHeight + 100) return;
-  const p = Math.min(1, Math.max(0, (innerHeight * 0.82 - r.top) / (r.height + innerHeight * 0.3)));
-  route.style.setProperty('--p', p);
-  steps.forEach((s, i) => s.classList.toggle('done', p >= i / (steps.length - 1) - 0.02));
-};
-addEventListener('scroll', moveParcel, { passive: true });
-addEventListener('resize', moveParcel);
-moveParcel();
+const ba = $('#ba');
+const range = $('input', ba);
+const split = () => ba.style.setProperty('--x', `${range.value}%`);
+range.addEventListener('input', split);
+split();
+const cars = $$('.cars button');
+cars.forEach((b) => b.addEventListener('click', async () => {
+  cars.forEach((o) => o.setAttribute('aria-pressed', o === b));
+  const pair = [['before', b.dataset.before], ['after', b.dataset.after]];
+  await Promise.all(pair.map(([, src]) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); }));
+  if (b.getAttribute('aria-pressed') !== 'true') return;
+  const name = $('b', b).textContent;
+  pair.forEach(([k, src]) => { const i = $(`[data-${k}]`, ba); i.src = src; i.alt = `${name}, ${$(k === 'before' ? '.ba-l' : '.ba-r', ba).textContent.toLowerCase()}`; });
+  range.value = 50;
+  split();
+}));
 
 /* Lamps: they light up one after another once, then it is up to the visitor */
 const lamps = $$('.lamp');
@@ -165,8 +169,8 @@ const lampWatch = new IntersectionObserver(([e]) => {
   if (!e.isIntersecting) return;
   lampWatch.disconnect();
   lamps.forEach((l, i) => setTimeout(() => l.setAttribute('aria-pressed', true), reduce ? 0 : 350 + i * 420));
-}, { threshold: 0.35 });
-lampWatch.observe($('.shelf'));
+}, { threshold: 0.3 });
+lampWatch.observe($('.lamps'));
 
 /* Open now, by Kyiv time */
 const kyiv = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
@@ -174,7 +178,6 @@ const get = (k) => kyiv.find((p) => p.type === k).value;
 const isOpen = get('weekday') !== 'Sun' && +get('hour') >= 12 && +get('hour') < 20;
 const status = $('#status');
 status.textContent = isOpen ? status.dataset.open : status.dataset.closed;
-status.classList.toggle('is-open', isOpen);
 
 /* Booking: builds a WhatsApp message, nothing is stored or sent by the site */
 $('#order').addEventListener('submit', (e) => {
