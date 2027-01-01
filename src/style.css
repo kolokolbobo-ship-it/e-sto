@@ -13,7 +13,7 @@ button { cursor: pointer; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 [hidden] { display: none !important; }
 h1, h2 { font-weight: 620; letter-spacing: -.045em; line-height: 1; text-wrap: balance; overflow-wrap: break-word; }
-h2 { font-size: clamp(2.1rem, 4.5vw, 4.4rem); }
+h1, h2 { font-size: clamp(2.1rem, 4.5vw, 4.4rem); }
 h3 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
 .lead { font-size: 1.2rem; max-width: 36rem; }
 .small { font-size: .9375rem; line-height: 1.45; max-width: 30rem; }
@@ -32,7 +32,7 @@ h3 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
 .logo { width: 8rem; aspect-ratio: 1002 / 179; background: currentColor; mask: url(/img/logo.webp) center / contain no-repeat; }
 .top nav { display: flex; gap: 1.7rem; margin-inline: auto; }
 .top nav a { text-decoration: none; padding-block: .5rem; }
-.top nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+.top nav a:hover, .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
 .top-end { display: flex; align-items: center; gap: 1.2rem; }
 .lang, .tel { text-decoration: none; font-weight: 580; white-space: nowrap; }
 .lang { padding: .5rem; }
@@ -55,13 +55,13 @@ h3 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; letter-spacing: -.0
 .stop { position: relative; min-height: 190vh; padding-inline: var(--gut); display: flex; align-items: flex-start; pointer-events: none; }
 .card { position: sticky; top: 50vh; translate: 0 -50%; margin-block: 45vh 0; z-index: 2; width: min(31rem, 38vw); display: grid; gap: 1.3rem; justify-items: start; }
 .card > * { pointer-events: auto; }
+.card h1 { font-size: clamp(2.3rem, 4.6vw, 4.9rem); line-height: .98; }
 .card h2 { font-size: clamp(2rem, 3.9vw, 3.9rem); }
 .card-top { width: min(64rem, 92vw); top: 6.2rem; translate: none; margin-block: 30vh 20vh; gap: 1rem; }
 .told > .intro, .told > .small { display: none; }
 .card > p { max-width: 27rem; }
 .stop-hero { min-height: 100vh; min-height: 100svh; margin-bottom: 20vh; flex-direction: column; justify-content: space-between; padding-block: 5.6rem 2.2rem; }
-h1 { font-size: min(var(--h1, 11.4vw), 23vh); line-height: .93; letter-spacing: -.062em; margin-left: -.05em; }
-:lang(ru) { --h1: 9.8vw; --h1m: 9.5vw; }
+.stop-hero h1 { font-size: min(12.6vw, 23vh); line-height: .93; letter-spacing: -.062em; margin-left: -.05em; }
 h1 span { display: block; white-space: nowrap; }
 .hero-foot { position: absolute; z-index: 2; top: 5.9rem; right: var(--gut); width: min(44vw, 33rem); display: grid; gap: .9rem; }
 .hero-foot p { font-size: clamp(1rem, 1.3vw, 1.25rem); line-height: 1.42; text-wrap: pretty; }
@@ -228,7 +228,47 @@ footer { background: #0e1012; color: #b9bfc4; padding-block: 2rem; font-size: .9
 footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-content: space-between; }
 .dock { display: none; }
 
-@media (max-width: 1150px) {
+/* Service pages open on one shot with the offer beside it */
+.stop-lead { min-height: 100vh; min-height: 100svh; align-items: center; padding-top: 4.4rem; }
+.stop-lead .card { position: relative; top: auto; translate: none; margin: 0; width: min(38rem, 40vw); gap: 1.5rem; }
+.stop-lead .card > p { font-size: 1.2rem; line-height: 1.42; max-width: 30rem; }
+.stop-lead .card-top { align-self: flex-start; margin-top: 1.8rem; width: min(74rem, 92vw); gap: 1rem; }
+.stop-lead .card-top .switch { position: absolute; right: 0; top: 0; }
+.stop-lead .card-top h1 { max-width: calc(100% - 20rem); }
+.facts { padding-block: clamp(4rem, 8vw, 8rem); }
+.facts .wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(2rem, 7vw, 7rem); }
+.facts .lead { margin-top: 1.4rem; max-width: 30rem; }
+.facts dl { display: grid; gap: 1.9rem; }
+.facts dt { font-size: 1.5rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; margin-bottom: .3rem; }
+.facts dd { color: var(--mute); max-width: 38rem; font-size: 1.125rem; }
+.does h2 { max-width: 46rem; } .does .lead { margin: 1rem 0 3rem; color: #b9bfc4; }
+.crash.first .crash-text { padding-top: 7rem; } .crash.first .ba { height: max(48rem, 100vh); }
+.crash h1 { font-size: clamp(2.2rem, 4.1vw, 4.2rem); }
+.page-mail .parcel, .page-prices .prices { padding-top: 9rem; }
+.page-lamps .lamps { padding-top: 4.9rem; } .lamps h1 { font-size: clamp(2.1rem, 3.7vw, 3.8rem); }
+.contact.first { padding-top: 9rem; }
+.all-prices { padding-bottom: clamp(4rem, 8vw, 8rem); margin-top: calc(-1 * clamp(2.5rem, 5vw, 5.5rem)); text-align: right; font-size: 1.125rem; }
+#calc legend a { text-decoration-thickness: 2px; text-decoration-color: #0e101240; } #calc legend a:hover { text-decoration-color: currentColor; }
+.services { padding-block: clamp(4rem, 8vw, 8rem); }
+.links a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem 1.5rem; padding-block: .6rem; text-decoration: none; }
+.links b { font-weight: 560; letter-spacing: -.02em; font-size: 1.25rem; }
+.links a:hover b { text-decoration: underline; text-decoration-thickness: 2px; }
+.more .links a { display: flex; text-decoration: none; }
+.more .solo > div { display: contents; }
+.links span { color: var(--mute); white-space: nowrap; }
+.services .links b { font-size: clamp(1.5rem, 3.5vw, 3.3rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.12; }
+.services .links span { font-size: 1.25rem; }
+.trust h3:first-child { margin-top: 0; }
+.read { padding-block: clamp(4rem, 8vw, 7rem); }
+.read h2 { font-size: clamp(2rem, 3.4vw, 3.2rem); margin-bottom: 1.5rem; }
+.read ul { columns: 2; column-gap: 4rem; } .read li a { display: block; padding-block: .5rem; text-decoration-color: #0e101240; } .read li a:hover { text-decoration-color: currentColor; }
+.lost { background: var(--world); color: var(--on); padding-block: 10rem 5rem; } .lost .lead { margin: 1rem 0 2rem; } .lost .more .links a { display: flex; text-decoration: none; }
+.more .solo > div { display: contents; }
+.links span { color: inherit; }
+footer nav { columns: 3; column-gap: 3rem; width: 100%; padding-bottom: 1.5rem; } footer nav a { display: block; padding-block: .35rem; text-decoration: none; color: #fff; } footer nav a:hover { text-decoration: underline; }
+.fine { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-content: space-between; width: 100%; }
+
+@media (max-width: 1180px) {
   .top nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; gap: 0; padding: .5rem var(--gut) 1.8rem; background: var(--world); font-size: 1.7rem; font-weight: 580; letter-spacing: -.03em; }
   .menu-open .top nav { display: flex; }
   .burger { display: grid; }
@@ -238,10 +278,11 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-conten
   .tel { display: none; }
   .stop { min-height: 170vh; min-height: 170svh; align-items: flex-end; padding-inline: 0; }
   .card { top: auto; bottom: 0; translate: none; margin-block: 60vh 0; width: 100%; gap: .9rem; padding: 1rem var(--gut) 1.5rem; }
-  .card h2 { font-size: clamp(2rem, 8.6vw, 3.4rem); }
+  .card h1 { font-size: clamp(2.3rem, 4.6vw, 4.9rem); line-height: .98; }
+.card h2 { font-size: clamp(2rem, 8.6vw, 3.4rem); }
   .stop-hero { min-height: 100svh; margin-bottom: 30vh; padding: 5.6rem var(--gut) 6rem; align-items: flex-start; }
 .card-top { top: auto; margin-block: 60vh 0; }
-  h1 { font-size: var(--h1m, 11.2vw); line-height: .95; }
+  .stop-hero h1 { font-size: 14.4vw; line-height: .95; }
   .paints { gap: .7rem; }
   .paints button { width: 2.8rem; height: 2.8rem; }
   .hero-foot { position: relative; top: auto; right: auto; width: 100%; }
@@ -272,7 +313,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-conten
   .quotes figure:first-child { grid-row: auto; }
   .brands { grid-template-columns: repeat(5, 1fr); }
   footer { padding-bottom: 6.5rem; }
-  .dock { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .7rem var(--gut) calc(.8rem + env(safe-area-inset-bottom)); background: var(--world); color: var(--on); transition: background .5s; }
+  .dock { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .7rem var(--gut) calc(.8rem + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--world) 98%, transparent); color: var(--on); transition: background .5s; }
   .in-ride .dock { display: none; }
   .has-sum .dock { display: none; }
   .sum { flex-wrap: wrap; gap: .3rem 1rem; }
@@ -282,3 +323,20 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 2.5rem; justify-conten
 @media (min-width: 900px) and (max-height: 760px) { .card { gap: .8rem; } .faults button { padding-block: .45rem; font-size: 1.15rem; } .told > h2 { font-size: 2rem; } .rocker { height: 6rem; } }
 .hero-foot .btn { min-height: min(3.2rem, 6.4vh); }
 @media (min-width: 900px) { #wheel .card { width: min(27rem, 32vw); } }
+@media (max-width: 899px) {
+  .stop-lead { align-items: flex-end; min-height: 100vh; min-height: 100svh; }
+  .stop-lead .card, .stop-lead .card-top { width: 100%; align-self: flex-end; margin: 0; gap: .9rem; padding-bottom: 6.2rem; }
+  .stop-lead .card > p { font-size: 1.0625rem; }
+  .stop-lead .card h1 { font-size: clamp(2rem, 9vw, 3.6rem); max-width: none; }
+  .stop-lead .acts { display: none; }
+  .stop-lead .card-top { align-self: stretch; grid-template-rows: auto 1fr auto; padding-top: 1.6rem; }
+  .stop-lead .card-top > p { align-self: end; }
+  .stop-lead .card-top .switch { position: static; }
+  .stop-lead .card-top .rocker { height: 5.6rem; }
+  .facts .wrap { grid-template-columns: minmax(0, 1fr); }
+  .facts dt { font-size: 1.3rem; } .facts dd { font-size: 1.0625rem; }
+  .crash.first { padding-top: 4.4rem; } .crash.first .crash-text { padding-top: 2.5rem; } .crash.first .ba { height: auto; }
+  .page-mail .parcel, .page-prices .prices, .contact.first { padding-top: 7rem; }
+  .read ul { columns: 1; } footer nav { columns: 2; column-gap: 1.5rem; }
+  .all-prices { text-align: left; margin-top: -2rem; }
+}

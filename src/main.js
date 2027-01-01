@@ -41,136 +41,152 @@ paints.forEach((b) => {
 });
 repaint(colour);
 
-/* The ride round the car */
-const ride = $('#ride');
-const canvas = $('#car');
-const stops = $$('[data-stop]');
-const level = $('#level');
 const marks = Object.fromEntries($$('[data-mark]').map((m) => [m.dataset.mark, m]));
-const spots = Object.fromEntries($$('[data-spot]').map((m) => [m.dataset.spot, m]));
-let progress = 0;
-let shown = '';
-let fault = '';
 
-function track() {
-  const mid = innerHeight / 2;
-  const at = stops.map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
-  let p = 0;
-  for (let i = 0; i < at.length - 1; i++) {
-    if (mid >= at[i + 1]) p = i + 1;
-    else if (mid > at[i]) { p = i + (mid - at[i]) / (at[i + 1] - at[i]); break; }
-    else break;
+/* A page has only the blocks it needs, so each one starts only where it exists */
+/* The ride round the car */
+if ($('#ride')) {
+  const ride = $('#ride');
+  const canvas = $('#car');
+  const stops = $$('[data-stop]');
+  const level = $('#level');
+  const spots = Object.fromEntries($$('[data-spot]').map((m) => [m.dataset.spot, m]));
+  let progress = 0;
+  let shown = '';
+
+  function track() {
+    const mid = innerHeight / 2;
+    const at = stops.map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
+    let p = 0;
+    for (let i = 0; i < at.length - 1; i++) {
+      if (mid >= at[i + 1]) p = i + 1;
+      else if (mid > at[i]) { p = i + (mid - at[i]) / (at[i + 1] - at[i]); break; }
+      else break;
+    }
+    progress = p;
+    car?.setProgress(p);
+    const near = Math.round(p);
+    const shot = Math.abs(p - near) < 0.15 ? text.shots[near] : '';
+    ride.classList.toggle('at-hero', shot === 'hero');
+    ride.classList.toggle('at-door', shot === 'door');
+    document.body.classList.toggle('in-ride', p > 0.3 && ride.getBoundingClientRect().bottom > innerHeight * 0.6);
   }
-  progress = p;
-  car?.setProgress(p);
-  ride.classList.toggle('at-hero', p < 0.12);
-  ride.classList.toggle('at-door', p > 1.85 && p < 2.15);
-  document.body.classList.toggle('in-ride', p > 0.3 && ride.getBoundingClientRect().bottom > innerHeight * 0.6);
+  addEventListener('scroll', track, { passive: true });
+  addEventListener('resize', track);
+  track();
+
+  const onGlass = (open) => {
+    if (!level) return;
+    const n = Math.round(open * 100);
+    const s = n < 1 ? level.dataset.closed : n > 99 ? level.dataset.open : `${level.dataset.partly} ${n}%`;
+    if (s !== shown) level.textContent = shown = s;
+  };
+  const put = (el, [x, y]) => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+  const onSpots = (o) => { for (const k in o) { const el = marks[k] || spots[k]; if (el) put(el, o[k]); } };
+
+  import('./car.js').then(({ createCar }) => createCar(canvas, { url: ride.dataset.car, shots: text.shots, paint: WORLDS[colour][0], onGlass, onSpots })).then((c) => {
+    car = c;
+    car.setPaint(WORLDS[colour][0]);
+    car.setProgress(progress);
+    new IntersectionObserver(([e]) => (e.isIntersecting ? car.start() : car.stop())).observe($('.view'));
+    ride.classList.add('ready');
+  }).catch((err) => { console.warn('3D is unavailable, a still is shown instead', err); ride.classList.add('no-3d'); });
+
+  $$('.rocker button').forEach((b) => {
+    const dir = +b.dataset.dir;
+    const on = (e) => { b.classList.add('down'); if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); car?.press(dir); };
+    const off = () => { b.classList.remove('down'); car?.press(0); };
+    b.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'blur'].forEach((n) => b.addEventListener(n, off));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); on(e); } });
+    b.addEventListener('keyup', off);
+  });
 }
-addEventListener('scroll', track, { passive: true });
-addEventListener('resize', track);
-track();
 
-const onGlass = (open) => {
-  const n = Math.round(open * 100);
-  const s = n < 1 ? level.dataset.closed : n > 99 ? level.dataset.open : `${level.dataset.partly} ${n}%`;
-  if (s !== shown) level.textContent = shown = s;
-};
-const put = (el, [x, y]) => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
-const onSpots = (o) => { for (const k in o) { const el = marks[k] || spots[k]; if (el) put(el, o[k]); } };
-
-import('./car.js').then(({ createCar }) => createCar(canvas, { url: ride.dataset.car, paint: WORLDS[colour][0], onGlass, onSpots })).then((c) => {
-  car = c;
-  car.setPaint(WORLDS[colour][0]);
-  car.setProgress(progress);
-  new IntersectionObserver(([e]) => (e.isIntersecting ? car.start() : car.stop())).observe($('.view'));
-  ride.classList.add('ready');
-}).catch((err) => { console.warn('3D is unavailable, a still is shown instead', err); ride.classList.add('no-3d'); });
-
-$$('.rocker button').forEach((b) => {
-  const dir = +b.dataset.dir;
-  const on = (e) => { b.classList.add('down'); if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); car?.press(dir); };
-  const off = () => { b.classList.remove('down'); car?.press(0); };
-  b.addEventListener('pointerdown', on);
-  ['pointerup', 'pointercancel', 'blur'].forEach((n) => b.addEventListener(n, off));
-  b.addEventListener('contextmenu', (e) => e.preventDefault());
-  b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); on(e); } });
-  b.addEventListener('keyup', off);
-});
-
-const BROKEN = { dead: 'motor', hum: 'cable', jerk: 'rollers', tilt: 'carriage', drop: 'carriage' };
-const verdict = $('#verdict');
-const faults = $$('[data-fault]');
-faults.forEach((b) => b.addEventListener('click', () => {
-  const key = b.dataset.fault;
-  const [name, cause, detail, work, price] = text.diag.list[key];
-  fault = name;
-  faults.forEach((o) => o.setAttribute('aria-pressed', o === b));
-  verdict.hidden = false;
-  verdict.closest('.card').classList.add('told');
-  $('h3', verdict).textContent = cause;
-  $('.why', verdict).textContent = detail;
-  $('.cost', verdict).textContent = `${work} ${text.diag.from} ${spaced(price)} ${text.diag.cur}`;
-  $('#fix').hidden = false;
-  for (const k in marks) marks[k].classList.toggle('on', k === BROKEN[key]);
-  b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
-  car?.setFault(key);
-}));
-$('#fix').addEventListener('click', () => {
-  car?.repair();
-  for (const k in marks) marks[k].classList.remove('on');
-  $('h3', verdict).textContent = text.diag.fixed;
-  $('.why', verdict).textContent = '';
-  $('#fix').hidden = true;
-  $('#fault-order').focus({ preventScroll: true });
-});
-$('#fault-order').addEventListener('click', () => { $('#f-msg').value = fault; });
+/* What the glass does, and why */
+if ($('#verdict')) {
+  const BROKEN = { dead: 'motor', hum: 'cable', jerk: 'rollers', tilt: 'carriage', drop: 'carriage' };
+  let fault = '';
+  const verdict = $('#verdict');
+  const faults = $$('[data-fault]');
+  faults.forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.fault;
+    const [name, cause, detail, work, price] = text.diag.list[key];
+    fault = name;
+    faults.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    verdict.hidden = false;
+    verdict.closest('.card').classList.add('told');
+    $('h3', verdict).textContent = cause;
+    $('.why', verdict).textContent = detail;
+    $('.cost', verdict).textContent = `${work} ${text.diag.from} ${spaced(price)} ${text.diag.cur}`;
+    $('#fix').hidden = false;
+    for (const k in marks) marks[k].classList.toggle('on', k === BROKEN[key]);
+    b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
+    car?.setFault(key);
+  }));
+  $('#fix').addEventListener('click', () => {
+    car?.repair();
+    for (const k in marks) marks[k].classList.remove('on');
+    $('h3', verdict).textContent = text.diag.fixed;
+    $('.why', verdict).textContent = '';
+    $('#fix').hidden = true;
+    $('#fault-order').focus({ preventScroll: true });
+  });
+  $('#fault-order').addEventListener('click', () => { $('#f-msg').value = fault; });
+}
 
 /* Price list */
 const calc = $('#calc');
-const sum = $('#sum');
-const plural = (n) => text.prices.count[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2];
-const picked = () => $$('input:checked', calc);
-function total() {
-  const list = picked();
-  sum.hidden = !list.length;
-  document.body.classList.toggle('has-sum', !!list.length);
-  const s = list.reduce((a, i) => a + +i.value, 0);
-  $('#sum-count').textContent = `${list.length} ${plural(list.length)}`;
-  $('#sum-total').textContent = spaced(s);
-  $('#sum-send').href = waLink(`${text.contact.wa}\n${text.contact.worksL}:\n${list.map((i) => `• ${i.dataset.name}`).join('\n')}`);
+const picked = () => (calc ? $$('input:checked', calc) : []);
+if (calc) {
+  const sum = $('#sum');
+  const plural = (n) => text.prices.count[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2];
+  function total() {
+    const list = picked();
+    sum.hidden = !list.length;
+    document.body.classList.toggle('has-sum', !!list.length);
+    const s = list.reduce((a, i) => a + +i.value, 0);
+    $('#sum-count').textContent = `${list.length} ${plural(list.length)}`;
+    $('#sum-total').textContent = spaced(s);
+    $('#sum-send').href = waLink(`${text.contact.wa}\n${text.contact.worksL}:\n${list.map((i) => `• ${i.dataset.name}`).join('\n')}`);
+  }
+  calc.addEventListener('change', total);
+  $('#sum-clear').addEventListener('click', () => { calc.reset(); total(); calc.querySelector('input').focus({ preventScroll: true }); });
+  total();
 }
-calc.addEventListener('change', total);
-$('#sum-clear').addEventListener('click', () => { calc.reset(); total(); calc.querySelector('input').focus({ preventScroll: true }); });
-total();
 
 /* Before and after */
-const ba = $('#ba');
-const range = $('input', ba);
-const split = () => ba.style.setProperty('--x', `${range.value}%`);
-range.addEventListener('input', split);
-split();
-const cars = $$('.cars button');
-cars.forEach((b) => b.addEventListener('click', async () => {
-  cars.forEach((o) => o.setAttribute('aria-pressed', o === b));
-  const pair = [['before', b.dataset.before], ['after', b.dataset.after]];
-  await Promise.all(pair.map(([, src]) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); }));
-  if (b.getAttribute('aria-pressed') !== 'true') return;
-  const name = $('b', b).textContent;
-  pair.forEach(([k, src]) => { const i = $(`[data-${k}]`, ba); i.src = src; i.alt = `${name}, ${$(k === 'before' ? '.ba-l' : '.ba-r', ba).textContent.toLowerCase()}`; });
-  range.value = 50;
+if ($('#ba')) {
+  const ba = $('#ba');
+  const range = $('input', ba);
+  const split = () => ba.style.setProperty('--x', `${range.value}%`);
+  range.addEventListener('input', split);
   split();
-}));
+  const cars = $$('.cars button');
+  cars.forEach((b) => b.addEventListener('click', async () => {
+    cars.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    const pair = [['before', b.dataset.before], ['after', b.dataset.after]];
+    await Promise.all(pair.map(([, src]) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); }));
+    if (b.getAttribute('aria-pressed') !== 'true') return;
+    const name = $('b', b).textContent;
+    pair.forEach(([k, src]) => { const i = $(`[data-${k}]`, ba); i.src = src; i.alt = `${name}, ${$(k === 'before' ? '.ba-l' : '.ba-r', ba).textContent.toLowerCase()}`; });
+    range.value = 50;
+    split();
+  }));
+}
 
 /* Lamps: they light up one after another once, then it is up to the visitor */
-const lamps = $$('.lamp');
-lamps.forEach((l) => l.addEventListener('click', () => l.setAttribute('aria-pressed', l.getAttribute('aria-pressed') !== 'true')));
-const lampWatch = new IntersectionObserver(([e]) => {
-  if (!e.isIntersecting) return;
-  lampWatch.disconnect();
-  lamps.forEach((l, i) => setTimeout(() => l.setAttribute('aria-pressed', true), reduce ? 0 : 350 + i * 420));
-}, { threshold: 0.3 });
-lampWatch.observe($('.lamps'));
+if ($('.lamps')) {
+  const lamps = $$('.lamp');
+  lamps.forEach((l) => l.addEventListener('click', () => l.setAttribute('aria-pressed', l.getAttribute('aria-pressed') !== 'true')));
+  const lampWatch = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    lampWatch.disconnect();
+    lamps.forEach((l, i) => setTimeout(() => l.setAttribute('aria-pressed', true), reduce ? 0 : 350 + i * 420));
+  }, { threshold: 0.3 });
+  lampWatch.observe($('.lamps'));
+}
 
 /* Open now, by Kyiv time */
 const kyiv = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
@@ -182,7 +198,7 @@ status.textContent = isOpen ? status.dataset.open : status.dataset.closed;
 /* Booking: builds a WhatsApp message, nothing is stored or sent by the site */
 $('#order').addEventListener('submit', (e) => {
   e.preventDefault();
-  const car = $('#f-car').value.trim();
+  const car = $('#f-car')?.value.trim();
   const msg = $('#f-msg');
   const works = picked().map((i) => `• ${i.dataset.name}`);
   const bad = !msg.value.trim() && !works.length;

@@ -10,19 +10,28 @@ const mix = (a, b, t) => a + (b - a) * t;
 const DROP = 0.2; // how far the door glass travels, metres
 
 // angle, distance and height of the camera round the car; what it looks at; where that sits on screen
+const SHOTS = ['hero', 'glass', 'door', 'paint', 'wheel', 'hub', 'tyre', 'body', 'engine'];
 const WIDE = [
   { a: 40, r: 7.3, h: 1.2, x: 0, y: 0.6, z: 0.05, fov: 27, sx: 0.02, sy: 0.19, door: 0, trim: 0, wheel: 0 },
   { a: 72, r: 4.9, h: 1.3, x: 0.9, y: 0.83, z: 0.1, fov: 26, sx: 0.16, sy: 0.13, door: 0, trim: 0, wheel: 0 },
   { a: 146, r: 3.6, h: 1.15, x: 1.72, y: 0.7, z: 0.66, fov: 27, sx: 0.21, sy: 0, door: 1, trim: 1, wheel: 0 },
   { a: 216, r: 9.6, h: 1.9, x: 0, y: 0.55, z: -0.1, fov: 27, sx: 0.2, sy: 0.02, door: 0, trim: 0, wheel: 0 },
   { a: 82, r: 5.5, h: 0.95, x: 1.1, y: 0.56, z: 0.75, fov: 26, sx: 0.25, sy: 0.02, door: 0, trim: 0, wheel: 1 },
+  { a: 82, r: 5.5, h: 0.95, x: 1.1, y: 0.56, z: 0.75, fov: 26, sx: 0.25, sy: 0.02, door: 0, trim: 0, wheel: 0 },
+  { a: 150, r: 5, h: 0.95, x: 0.95, y: 0.5, z: 0.1, fov: 26, sx: 0.22, sy: 0.03, door: 0, trim: 0, wheel: 1 },
+  { a: 122, r: 10.2, h: 1.5, x: 0, y: 0.55, z: -0.1, fov: 27, sx: 0.22, sy: 0.03, door: 0, trim: 0, wheel: 0 },
+  { a: 24, r: 6, h: 1.7, x: 0.1, y: 0.6, z: 1.3, fov: 27, sx: 0.22, sy: 0.02, door: 0, trim: 0, wheel: 0 },
 ];
 const TALL = [
   { a: 27, r: 14.6, h: 2.4, x: 0, y: 0.55, z: 0, fov: 27, sx: 0, sy: -0.05, door: 0, trim: 0, wheel: 0 },
-  { a: 74, r: 7, h: 1.9, x: 0.9, y: 0.83, z: 0.1, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 0 },
+  { a: 74, r: 9.6, h: 2.1, x: 0.9, y: 0.7, z: 0.1, fov: 27, sx: 0, sy: -0.1, door: 0, trim: 0, wheel: 0 },
   { a: 146, r: 5.9, h: 1.35, x: 1.8, y: 0.7, z: 0.66, fov: 27, sx: 0, sy: -0.2, door: 1, trim: 1, wheel: 0 },
   { a: 214, r: 17.6, h: 2.8, x: 0, y: 0.5, z: 0, fov: 27, sx: 0, sy: -0.2, door: 0, trim: 0, wheel: 0 },
   { a: 78, r: 9.6, h: 1.4, x: 1.1, y: 0.5, z: 1.0, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 1 },
+  { a: 78, r: 9.6, h: 1.4, x: 1.1, y: 0.5, z: 1.0, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 0 },
+  { a: 146, r: 8, h: 1.3, x: 1.0, y: 0.5, z: 0.1, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 1 },
+  { a: 126, r: 19.5, h: 2.6, x: 0, y: 0.5, z: 0, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 0 },
+  { a: 22, r: 9.6, h: 2.3, x: 0.1, y: 0.6, z: 1.3, fov: 27, sx: 0, sy: -0.17, door: 0, trim: 0, wheel: 0 },
 ];
 
 // Long soft boxes, as in a car studio: they draw the highlights along the body
@@ -65,7 +74,7 @@ function blob(w, d, power) {
   return m;
 }
 
-export async function createCar(canvas, { url, paint, onGlass, onSpots, onProgress } = {}) {
+export async function createCar(canvas, { url, shots = SHOTS, paint, onGlass, onSpots, onProgress } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -168,7 +177,8 @@ export async function createCar(canvas, { url, paint, onGlass, onSpots, onProgre
   resize();
 
   function pose(p) {
-    const T = wide ? WIDE : TALL;
+    const T = shots.map((n) => (wide ? WIDE : TALL)[SHOTS.indexOf(n)]);
+    if (T.length === 1) T.push(T[0]);
     const i = Math.min(T.length - 2, Math.floor(p));
     const t = smooth(clamp((clamp(p - i) - 0.1) / 0.8));
     const q = {};
